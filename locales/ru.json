@@ -1184,8 +1184,6 @@
     "notFoundBody": "Каталог пополняется. Сообщите, какой автомобиль добавить, или добавьте его по VIN.",
     "manualAction": "Нет в списке? Ввести вручную",
     "manualTitle": "Введите автомобиль",
-    "manualMakeLabel": "Марка",
-    "manualMakePlaceholder": "Например, Zeekr",
     "manualModelLabel": "Модель",
     "manualModelPlaceholder": "Например, 001",
     "manualMakeListed": "Марка: {{make}}",

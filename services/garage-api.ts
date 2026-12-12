@@ -92,8 +92,7 @@ type ServerVehicleCreatePayload = {
   // UZ-market VINs (resolved client-side) and picker-based adds.
   make_id?: string;
   model_id?: string;
-  /** Manual vehicle: typed names when the catalog lacks the make/model. */
-  custom_make_name?: string;
+  /** Manual vehicle: the typed model of a listed make (make_id). */
   custom_model_name?: string;
   year: number;
   trim_id?: string;
@@ -206,7 +205,6 @@ export function toServerVehicleCreatePayload(
     // as "decode from VIN" rather than rejecting an empty id as mismatched.
     make_id: input.brandId || undefined,
     model_id: input.modelId || undefined,
-    custom_make_name: input.customMakeName || undefined,
     custom_model_name: input.customModelName || undefined,
     year: input.year,
     trim_id: input.trimId,
@@ -247,7 +245,6 @@ export function toServerVehiclePatchPayload(
   if (patch.nickname !== undefined) out.nickname = patch.nickname;
   if (patch.fuelType !== undefined) out.fuel_type = patch.fuelType;
   if (patch.variantModelId !== undefined) out.variant_model_id = patch.variantModelId;
-  if (patch.customMakeName !== undefined) out.custom_make_name = patch.customMakeName;
   if (patch.customModelName !== undefined) out.custom_model_name = patch.customModelName;
   return out;
 }

@@ -129,9 +129,8 @@ export type Vehicle = {
    *  `make`/`model` are the owner's names, `modelId` is empty, and no part is
    *  ever promised as an exact fit. */
   isCustom?: boolean;
-  /** Owner-typed names sent on create/rename of a manual vehicle (never with
-   *  `modelId`; `customMakeName` only when `brandId` is empty). */
-  customMakeName?: string;
+  /** Owner-typed model sent on create/rename of a manual vehicle (never with
+   *  `modelId`; the make is always the listed `brandId`). */
   customModelName?: string;
 };
 

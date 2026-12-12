@@ -8,30 +8,25 @@ import { AppView } from '@/components/shared/app-view';
 import { useThemeContext } from '@/contexts/theme.context';
 import { MANUAL_NAME_MAX } from '@/services/manual-vehicle';
 
-export type ManualNameErrors = { make?: string; model?: string };
+export type ManualNameErrors = { model?: string };
 
 /**
- * "Not in the list": the owner types the model, and the make too when the
- * catalog has no such make. A listed make stays the picked one (shown, not
- * editable here). The note says up front that parts can't be matched exactly
- * for a car the catalog doesn't know.
+ * "Not in the list": the owner types the model of the make they picked. The
+ * make is never typed — it always comes from the list. The note says up front
+ * that parts can't be matched exactly for a car the catalog doesn't know.
  */
 export function VehicleManualEntry({
   catalogMakeName,
-  makeName,
   modelName,
   errors,
   disabled,
-  onChangeMake,
   onChangeModel,
 }: {
-  /** The picked catalog make, or null when the make is typed too. */
-  catalogMakeName: string | null;
-  makeName: string;
+  /** The picked catalog make. */
+  catalogMakeName: string;
   modelName: string;
   errors: ManualNameErrors;
   disabled?: boolean;
-  onChangeMake: (value: string) => void;
   onChangeModel: (value: string) => void;
 }) {
   const { t } = useTranslation();
@@ -39,24 +34,9 @@ export function VehicleManualEntry({
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14, paddingBottom: 12 }}>
-      {catalogMakeName ? (
-        <AppText family="default" style={{ fontSize: 15, color: tokens.textMuted }}>
-          {t('vehiclePicker.manualMakeListed', { make: catalogMakeName })}
-        </AppText>
-      ) : (
-        <AppTextField
-          testID="manual-make-field"
-          label={t('vehiclePicker.manualMakeLabel')}
-          placeholder={t('vehiclePicker.manualMakePlaceholder')}
-          value={makeName}
-          onChangeText={onChangeMake}
-          autoCapitalize="words"
-          autoCorrect={false}
-          maxLength={MANUAL_NAME_MAX + 20}
-          errorText={errors.make}
-          disabled={disabled}
-        />
-      )}
+      <AppText family="default" style={{ fontSize: 15, color: tokens.textMuted }}>
+        {t('vehiclePicker.manualMakeListed', { make: catalogMakeName })}
+      </AppText>
       <AppTextField
         testID="manual-model-field"
         label={t('vehiclePicker.manualModelLabel')}
@@ -68,7 +48,7 @@ export function VehicleManualEntry({
         maxLength={MANUAL_NAME_MAX + 20}
         errorText={errors.model}
         disabled={disabled}
-        autoFocus={Boolean(catalogMakeName)}
+        autoFocus
       />
       <AppView testID="manual-fit-note" row gap={8} rounded={12} colorName="backgroundSecondary" style={{ padding: 12 }}>
         <Info size={16} strokeWidth={2.2} color={tokens.textMuted} style={{ marginTop: 2 }} />

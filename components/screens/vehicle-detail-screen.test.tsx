@@ -175,11 +175,12 @@ describe('vehicle detail — a car entered by hand', () => {
     return { r, field, save };
   }
 
-  test('renames the typed model and make, and only sends what changed', async () => {
+  test('renames the typed model only — an older car with a typed make cannot retype it', async () => {
     const s = await editing({
       id: 'v-zeekr', year: 2024, make: 'Zeekr', model: '001', color: 'white', isPrimary: false,
       addedAt: 1, isCustom: true, brandId: '', modelId: '',
     });
+    expect(s.field('vehicle-detail-custom-make')).toBeNull();
     await act(async () => s.field('vehicle-detail-custom-model').props.onChangeText('  001  FR '));
     await act(async () => s.save().props.onPress());
     expect(patches).toEqual([{ customModelName: '001 FR' }]);

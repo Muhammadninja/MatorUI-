@@ -1162,8 +1162,6 @@
     "notFoundBody": "The catalog is growing. Tell us which car to add, or add yours by VIN.",
     "manualAction": "Not in the list? Enter it manually",
     "manualTitle": "Enter your car",
-    "manualMakeLabel": "Make",
-    "manualMakePlaceholder": "For example, Zeekr",
     "manualModelLabel": "Model",
     "manualModelPlaceholder": "For example, 001",
     "manualMakeListed": "Make: {{make}}",

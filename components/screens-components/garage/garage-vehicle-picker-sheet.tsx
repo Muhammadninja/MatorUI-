@@ -74,10 +74,9 @@ export function GarageVehiclePickerSheet({
   const [makeId, setMakeId] = useState<string | null>(null);
   const [modelId, setModelId] = useState<string | null>(null);
   const [year, setYear] = useState<string | null>(null);
-  /** "Нет в списке? Ввести вручную": the model is typed ('model', the make is
-   *  the picked one) or both are ('make', the catalog lacks the make). */
-  const [manual, setManual] = useState<null | 'model' | 'make'>(null);
-  const [customMake, setCustomMake] = useState('');
+  /** "Нет в списке? Ввести вручную": the model is typed; the make is always
+   *  the one picked from the list. */
+  const [manual, setManual] = useState(false);
   const [customModel, setCustomModel] = useState('');
   const [manualErrors, setManualErrors] = useState<ManualNameErrors>({});
 
@@ -126,8 +125,7 @@ export function GarageVehiclePickerSheet({
     setMakeId(null);
     setModelId(null);
     setYear(null);
-    setManual(null);
-    setCustomMake('');
+    setManual(false);
     setCustomModel('');
     setManualErrors({});
   }, [visible]);
@@ -141,42 +139,29 @@ export function GarageVehiclePickerSheet({
       ? !!selectedMake
       : step === 'model'
         ? manual
-          ? !!customModel.trim() && (manual === 'model' || !!customMake.trim())
+          ? !!customModel.trim()
           : !!selectedModel
         : yearChoices.some((choice) => choice.value === year);
 
-  /** Open manual entry from the make step (type both) or the model step (type the model). */
+  /** Open manual entry from the model step: the owner types the model of the picked make. */
   const enterManual = () => {
     if (busy) return;
     triggerHaptic('selection');
     setManualErrors({});
     setYear(null);
-    if (step === 'make') {
-      setManual('make');
-      setMakeId(null);
-      setModelId(null);
-      setStep('model');
-    } else {
-      setManual('model');
-      setModelId(null);
-    }
+    setManual(true);
+    setModelId(null);
   };
 
-  /** The typed names, cleaned as the backend will, or the field errors to show. */
-  const validateManual = (): { make: string | null; model: string } | null => {
-    const message = (error: 'empty' | 'invalid' | 'tooLong') =>
-      t(`vehiclePicker.manualError.${error}`, { max: MANUAL_NAME_MAX });
-    const errors: ManualNameErrors = {};
+  /** The typed model, cleaned as the backend will, or the field error to show. */
+  const validateManual = (): string | null => {
     const model = checkManualName(customModel);
-    if ('error' in model) errors.model = message(model.error);
-    let make: string | null = null;
-    if (manual === 'make') {
-      const checked = checkManualName(customMake);
-      if ('error' in checked) errors.make = message(checked.error);
-      else make = checked.name;
+    if ('error' in model) {
+      setManualErrors({ model: t(`vehiclePicker.manualError.${model.error}`, { max: MANUAL_NAME_MAX }) });
+      return null;
     }
-    setManualErrors(errors);
-    return 'name' in model && !errors.make ? { make, model: model.name } : null;
+    setManualErrors({});
+    return model.name;
   };
 
   // A different make invalidates the model and year: model ids are per-make.
@@ -207,10 +192,9 @@ export function GarageVehiclePickerSheet({
   const goBack = () => {
     triggerHaptic('selection');
     if (step === 'model' && manual) {
-      // Back to the list the manual entry was opened from.
-      setManual(null);
+      // Back to the model list the manual entry was opened from.
+      setManual(false);
       setManualErrors({});
-      if (manual === 'make') setStep('make');
       return;
     }
     setStep(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]);
@@ -221,24 +205,15 @@ export function GarageVehiclePickerSheet({
     triggerHaptic('selection');
     if (step === 'model' && manual) {
       if (!validateManual()) return;
-      // Typed something the catalog lists: use the listed row instead, so the
-      // car keeps exact part matching (the backend would refuse it anyway).
-      if (manual === 'make') {
-        const listedMake = findListedByName(makeChoices, customMake);
-        if (listedMake) {
-          setMakeId(listedMake.value);
-          setManual('model');
-          return;
-        }
-      } else {
-        const listedModel = findListedByName(modelChoices, customModel);
-        if (listedModel) {
-          setManual(null);
-          setModelId(listedModel.value);
-          setYear(null);
-          setStep('year');
-          return;
-        }
+      // Typed a model the catalog lists: use the listed row instead, so the car
+      // keeps exact part matching (the backend would refuse it anyway).
+      const listedModel = findListedByName(modelChoices, customModel);
+      if (listedModel) {
+        setManual(false);
+        setModelId(listedModel.value);
+        setYear(null);
+        setStep('year');
+        return;
       }
     }
     if (step !== 'year') {
@@ -247,13 +222,13 @@ export function GarageVehiclePickerSheet({
     }
     if (!year) return;
     if (manual) {
-      const names = validateManual();
-      if (!names || (manual === 'model' && !selectedMake)) return;
+      const modelName = validateManual();
+      if (!modelName || !selectedMake) return;
       onSubmit({
-        makeId: manual === 'model' ? selectedMake!.value : null,
-        makeName: manual === 'model' ? selectedMake!.label : names.make!,
+        makeId: selectedMake.value,
+        makeName: selectedMake.label,
         modelId: null,
-        modelName: names.model,
+        modelName,
         year: Number(year),
         custom: true,
       });
@@ -271,7 +246,7 @@ export function GarageVehiclePickerSheet({
 
   /** The answers so far, shown beside the back arrow. */
   const trail = [
-    step !== 'make' ? (manual === 'make' ? customMake.trim() : selectedMake?.label) : undefined,
+    step !== 'make' ? selectedMake?.label : undefined,
     step === 'year' ? (manual ? customModel.trim() : selectedModel?.label) : undefined,
   ]
     .filter(Boolean)
@@ -392,15 +367,10 @@ export function GarageVehiclePickerSheet({
       <AppView flex={1} px={20} style={{ minHeight: 0 }}>
         {step === 'model' && manual ? (
           <VehicleManualEntry
-            catalogMakeName={manual === 'model' ? selectedMake?.label ?? null : null}
-            makeName={customMake}
+            catalogMakeName={selectedMake?.label ?? ''}
             modelName={customModel}
             errors={manualErrors}
             disabled={busy}
-            onChangeMake={(v) => {
-              setCustomMake(v);
-              if (manualErrors.make) setManualErrors((e) => ({ ...e, make: undefined }));
-            }}
             onChangeModel={(v) => {
               setCustomModel(v);
               if (manualErrors.model) setManualErrors((e) => ({ ...e, model: undefined }));
@@ -476,8 +446,8 @@ export function GarageVehiclePickerSheet({
                   onPress={onUseVin}
                 />
               ) : null}
-              {/* Not in the list: type the model (and the make when it isn't listed). */}
-              {step !== 'year' && !manual ? (
+              {/* Model not in the list: type it. The make is always picked from the list. */}
+              {step === 'model' && !manual ? (
                 <AppButton
                   testID="picker-not-found-link"
                   title={t('vehiclePicker.manualAction')}

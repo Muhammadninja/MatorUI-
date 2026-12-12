@@ -1162,8 +1162,6 @@
     "notFoundBody": "Katalog toʻldirilmoqda. Qaysi avtomobilni qoʻshishni bizga yozing yoki uni VIN orqali qoʻshing.",
     "manualAction": "Roʻyxatda yoʻqmi? Qoʻlda kiriting",
     "manualTitle": "Avtomobilingizni kiriting",
-    "manualMakeLabel": "Marka",
-    "manualMakePlaceholder": "Masalan, Zeekr",
     "manualModelLabel": "Model",
     "manualModelPlaceholder": "Masalan, 001",
     "manualMakeListed": "Marka: {{make}}",

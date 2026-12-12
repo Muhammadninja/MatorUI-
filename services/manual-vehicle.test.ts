@@ -61,13 +61,13 @@ describe('vehiclePartsParams', () => {
 });
 
 describe('garage API with manual vehicles', () => {
-  test('create sends typed names and no made-up catalog ids', () => {
+  test('create sends the listed make, the typed model and no made-up model id', () => {
     const payload = toServerVehicleCreatePayload({
-      make: 'Zeekr', model: '001', year: 2024, color: 'white', colorHex: '#FFFFFF',
-      customMakeName: 'Zeekr', customModelName: '001',
+      make: 'Kia', model: 'EV9', year: 2024, color: 'white', colorHex: '#FFFFFF',
+      brandId: 'kia', customModelName: 'EV9',
     } as never);
-    expect(payload).toMatchObject({ custom_make_name: 'Zeekr', custom_model_name: '001', year: 2024 });
-    expect(payload.make_id).toBeUndefined();
+    expect(payload).toMatchObject({ make_id: 'kia', custom_model_name: 'EV9', year: 2024 });
+    expect(payload).not.toHaveProperty('custom_make_name');
     expect(payload.model_id).toBeUndefined();
   });
 
@@ -77,7 +77,7 @@ describe('garage API with manual vehicles', () => {
       brandId: 'chevrolet', modelId: 'cobalt',
     } as never);
     expect(payload).toMatchObject({ make_id: 'chevrolet', model_id: 'cobalt' });
-    expect(payload.custom_make_name).toBeUndefined();
+    expect(payload).not.toHaveProperty('custom_make_name');
     expect(payload.custom_model_name).toBeUndefined();
   });
 

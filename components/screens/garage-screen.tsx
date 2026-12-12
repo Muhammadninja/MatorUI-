@@ -147,13 +147,8 @@ export default function GarageScreen() {
         year,
         brandId: picked.makeId ?? undefined,
         modelId: picked.modelId ?? undefined,
-        // Entered by hand: the typed names, never a made-up catalog id.
-        ...(picked.custom
-          ? {
-              customModelName: picked.modelName,
-              ...(picked.makeId ? {} : { customMakeName: picked.makeName }),
-            }
-          : {}),
+        // Entered by hand: the typed model of a listed make, never a made-up catalog id.
+        ...(picked.custom ? { customModelName: picked.modelName } : {}),
         color: colorHexToEnum(DEFAULT_VEHICLE_COLOR_HEX),
         colorHex: DEFAULT_VEHICLE_COLOR_HEX,
         // First car in an empty garage is the one being shopped for.

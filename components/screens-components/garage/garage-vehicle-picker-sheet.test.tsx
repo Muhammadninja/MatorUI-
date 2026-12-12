@@ -194,44 +194,35 @@ describe('GarageVehiclePickerSheet', () => {
     });
   });
 
-  const type = (s: ReturnType<typeof mount>, field: 'make' | 'model', text: string) =>
-    act(() => s.find('field', `manual-${field}-field`)!.props.onChangeText(text));
+  const typeModel = (s: ReturnType<typeof mount>, text: string) =>
+    act(() => s.find('field', 'manual-model-field')!.props.onChangeText(text));
 
-  test('"Нет в списке" on the make step: type make and model, pick a year up to this year, save typed names', () => {
+  test('the make is never typed: "Нет в списке" is not offered on the make step', () => {
+    const s = mount(() => {}, () => {});
+    expect(s.find('button', 'picker-not-found-link')).toBeNull();
+    expect(s.find('field', 'manual-make-field')).toBeNull();
+  });
+
+  test('"Нет в списке" on the model step keeps the picked make, types only the model, years up to this year', () => {
     const onSubmit = vi.fn();
     const s = mount(onSubmit, () => {});
+    s.choose('make', 'make_kia');
     s.tap(s.find('button', 'picker-not-found-link'));
-    expect(s.find('field', 'manual-make-field')).not.toBeNull();
+    expect(s.find('field', 'manual-make-field')).toBeNull();
     expect(s.find('view', 'manual-fit-note')).not.toBeNull();
     // The VIN route stays offered next to manual entry.
     expect(s.find('button', 'use-vin-instead')).not.toBeNull();
     expect(s.next()!.props.disabled).toBe(true);
-    type(s, 'make', '  Zeekr ');
-    type(s, 'model', '001   FR');
+    typeModel(s, '  EV9   GT ');
     s.tap(s.next());
     const years = s.options('year');
     const thisYear = new Date().getFullYear();
     expect(years[0]).toBe(String(thisYear));
     expect(years).not.toContain(String(thisYear + 1));
-    s.choose('year', '2024');
-    s.tap(s.next());
-    expect(onSubmit).toHaveBeenCalledWith({
-      makeId: null, makeName: 'Zeekr', modelId: null, modelName: '001 FR', year: 2024, custom: true,
-    });
-  });
-
-  test('"Нет в списке" on the model step keeps the picked make and types only the model', () => {
-    const onSubmit = vi.fn();
-    const s = mount(onSubmit);
-    s.choose('make', 'make_kia');
-    s.tap(s.find('button', 'picker-not-found-link'));
-    expect(s.find('field', 'manual-make-field')).toBeNull();
-    type(s, 'model', 'EV9');
-    s.tap(s.next());
     s.choose('year', '2025');
     s.tap(s.next());
     expect(onSubmit).toHaveBeenCalledWith({
-      makeId: 'make_kia', makeName: 'Kia', modelId: null, modelName: 'EV9', year: 2025, custom: true,
+      makeId: 'make_kia', makeName: 'Kia', modelId: null, modelName: 'EV9 GT', year: 2025, custom: true,
     });
   });
 
@@ -240,7 +231,7 @@ describe('GarageVehiclePickerSheet', () => {
     const s = mount(onSubmit);
     s.choose('make', 'make_chevrolet');
     s.tap(s.find('button', 'picker-not-found-link'));
-    type(s, 'model', '  cobalt ');
+    typeModel(s, '  cobalt ');
     s.tap(s.next());
     expect(s.step()).toBe('year');
     s.choose('year', s.options('year')[0]!);
@@ -249,37 +240,23 @@ describe('GarageVehiclePickerSheet', () => {
     expect(onSubmit.mock.calls[0][0].custom).toBeUndefined();
   });
 
-  test('a typed make the catalog lists is picked for the owner, who then types only the model', () => {
+  test('an invalid typed model shows a field error and does not move on', () => {
     const s = mount();
+    s.choose('make', 'make_chevrolet');
     s.tap(s.find('button', 'picker-not-found-link'));
-    type(s, 'make', 'KIA');
-    type(s, 'model', 'EV9');
+    typeModel(s, 'x'.repeat(61));
     s.tap(s.next());
-    expect(s.find('field', 'manual-make-field')).toBeNull();
-    expect(s.find('field', 'manual-model-field')!.props.value).toBe('EV9');
-  });
-
-  test('invalid typed names show field errors and do not move on', () => {
-    const s = mount();
-    s.tap(s.find('button', 'picker-not-found-link'));
-    type(s, 'make', '---');
-    type(s, 'model', 'x'.repeat(61));
-    s.tap(s.next());
-    expect(s.find('field', 'manual-make-field')!.props.errorText).toBe('vehiclePicker.manualError.invalid');
     expect(s.find('field', 'manual-model-field')!.props.errorText).toBe('vehiclePicker.manualError.tooLong');
     expect(s.step()).toBeNull();
   });
 
-  test('back from manual entry returns to the list it was opened from', () => {
+  test('back from manual entry returns to the model list', () => {
     const s = mount();
     s.choose('make', 'make_chevrolet');
     s.tap(s.find('button', 'picker-not-found-link'));
     s.tap(s.back());
     expect(s.step()).toBe('model');
-    s.tap(s.back());
-    s.tap(s.find('button', 'picker-not-found-link'));
-    s.tap(s.back());
-    expect(s.step()).toBe('make');
+    expect(s.find('field', 'manual-model-field')).toBeNull();
   });
 
   test('the VIN link is offered on the first step only', () => {
