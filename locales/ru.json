@@ -922,7 +922,7 @@
     "checkingFit": "Проверяем совместимость с {{vehicle}}…",
     "similarTitle": "Похожие детали",
     "arrivesLead": "Доставим",
-    "paymentLine": "Оплата через Payme, терминалом или наличными при получении",
+    "paymentLine": "Оплата: Payme, терминал или наличные",
     "addYourCar": "Добавить авто",
     "fullScreen": "Открыть во весь экран",
     "antifreezeWeight": "Вес",
@@ -933,7 +933,7 @@
     "fitConfirmed": "Подходит для вашего автомобиля",
     "fitNotCompatible": "Не подходит для вашего автомобиля",
     "fitUnknown": "Совместимость не установлена",
-    "deliveryCostAtCheckout": "Стоимость доставки рассчитается при оформлении заказа"
+    "deliveryCostAtCheckout": "Цена доставки — при оформлении"
   },
   "sourcing": {
     "offerTitle": "Предложение",

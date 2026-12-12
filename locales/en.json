@@ -902,7 +902,7 @@
     "checkingFit": "Checking fit for {{vehicle}}…",
     "similarTitle": "Similar parts",
     "arrivesLead": "Arrives",
-    "paymentLine": "Pay with Payme, a card terminal, or cash on delivery",
+    "paymentLine": "Pay by Payme, terminal or cash",
     "addYourCar": "Add your car",
     "fullScreen": "Tap to enlarge",
     "antifreezeWeight": "Weight",
@@ -913,7 +913,7 @@
     "fitConfirmed": "Fits your vehicle",
     "fitNotCompatible": "Does not fit your vehicle",
     "fitUnknown": "Compatibility not confirmed",
-    "deliveryCostAtCheckout": "The delivery cost is calculated at checkout"
+    "deliveryCostAtCheckout": "Delivery cost shown at checkout"
   },
   "sourcing": {
     "offerTitle": "Offer",

@@ -902,7 +902,7 @@
     "checkingFit": "{{vehicle}} uchun moslik tekshirilmoqda…",
     "similarTitle": "Oʻxshash detallar",
     "arrivesLead": "Yetkazamiz",
-    "paymentLine": "Payme, terminal yoki yetkazishda naqd pul bilan toʻlash",
+    "paymentLine": "Toʻlov: Payme, terminal yoki naqd",
     "addYourCar": "Avtomobil qoʻshish",
     "fullScreen": "Toʻliq ekranda ochish",
     "antifreezeWeight": "Ogʻirligi",
@@ -913,7 +913,7 @@
     "fitConfirmed": "Avtomobilingizga mos",
     "fitNotCompatible": "Avtomobilingizga mos emas",
     "fitUnknown": "Moslik tasdiqlanmagan",
-    "deliveryCostAtCheckout": "Yetkazib berish narxi buyurtmani rasmiylashtirishda hisoblanadi"
+    "deliveryCostAtCheckout": "Yetkazish narxi — rasmiylashtirishda"
   },
   "sourcing": {
     "offerTitle": "Taklif",

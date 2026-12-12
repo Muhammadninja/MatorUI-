@@ -270,10 +270,10 @@ export default function ItemDetailScreen() {
         {/* Content — starts clear of the gallery: the photo and the product
          *  info are two sections, not one block.
          *
-         *  Laid out as four ZONES, each answering one question, separated by a
+         *  Laid out in ZONES, each answering one question, separated by a
          *  hairline: what is it and what does it cost → will it fit my car →
-         *  when does it arrive → what are the details. Tight gaps mean "same
-         *  thought", a rule means "new thought". */}
+         *  what are its characteristics → when does it arrive → the rest.
+         *  Tight gaps mean "same thought", a rule means "new thought". */}
         <AppView px="lg" gap={20} style={{ marginTop: INFO_CARD_GAP }}>
           {/* ZONE 1 — what it is, what it costs: its own card, so it stands
               apart from the white photo section above it. */}
@@ -351,34 +351,36 @@ export default function ItemDetailScreen() {
             </AppView>
           )}
 
-          {/* ZONE 3 — when it lands and how you pay. Plain sentences, no box. */}
+          {/* ZONE 3 — what the part is: its characteristics, before delivery. */}
+          {specs.length > 0 ? (
+            <>
+              <ItemRule />
+              <AppView gap={11}>
+                <ItemSectionTitle title={t('itemDetail.specsTitle')} />
+                <ItemSpecTable
+                  specs={specs}
+                  // Without the native module (builds ≤1.1.0) there is no copy
+                  // button; the value is selectable and long-press copies it.
+                  onCopy={
+                    canCopyToClipboard
+                      ? async (value) => {
+                          if (await copyToClipboard(value))
+                            toast.success(t('itemDetail.identifierCopied'));
+                          else toast.info(t('itemDetail.copyUnavailable'));
+                        }
+                      : undefined
+                  }
+                />
+              </AppView>
+            </>
+          ) : null}
+
+          {/* ZONE 4 — when it lands and how you pay. */}
           <ItemRule />
           <ItemAssuranceCard item={item} />
 
-          {/* ZONE 4 — the details, for the shopper who wants them. One rule
-              above the group, headed sections inside it. */}
-          {specs.length > 0 || features.length > 0 || fits.length > 0 || makeFits.length > 0 ? (
-            <ItemRule />
-          ) : null}
-
-          {specs.length > 0 ? (
-            <AppView gap={11}>
-              <ItemSectionTitle title={t('itemDetail.specsTitle')} />
-              <ItemSpecTable
-                specs={specs}
-                // Without the native module (builds ≤1.1.0) there is no copy
-                // button; the value is selectable and long-press copies it.
-                onCopy={
-                  canCopyToClipboard
-                    ? async (value) => {
-                        if (await copyToClipboard(value)) toast.success(t('itemDetail.identifierCopied'));
-                        else toast.info(t('itemDetail.copyUnavailable'));
-                      }
-                    : undefined
-                }
-              />
-            </AppView>
-          ) : null}
+          {/* ZONE 5 — the rest of the details, for the shopper who wants them. */}
+          {features.length > 0 || fits.length > 0 || makeFits.length > 0 ? <ItemRule /> : null}
 
           {features.length > 0 ? (
             <AppView gap={11}>
