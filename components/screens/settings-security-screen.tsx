@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import AppScrollView from '@/components/shared/app-scroll-view/app-scroll-view';
@@ -8,7 +7,7 @@ import { AppPressableView, AppView } from '@/components/shared/app-view';
 import { useLanguageContext } from '@/contexts/language.context';
 import { useThemeContext } from '@/contexts/theme.context';
 import { useUserContext } from '@/contexts/user.context';
-import { useResetToExplore } from '@/hooks/use-app-navigation';
+import { pushWhenSettled, useResetToExplore } from '@/hooks/use-app-navigation';
 import { useToast } from '@/hooks/use-toast';
 import { modalService } from '@/services/global-modal-service/global-modal.service';
 import { triggerHaptic } from '@/utils/haptics';
@@ -93,7 +92,7 @@ export default function SettingsSecurityScreen() {
                 androidRipple={false}
                 onPress={() => {
                   triggerHaptic('selection');
-                  router.push('/select-language');
+                  pushWhenSettled('/select-language');
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={t('settings.language')}
@@ -140,7 +139,7 @@ export default function SettingsSecurityScreen() {
                   androidRipple={false}
                   onPress={() => {
                     triggerHaptic('selection');
-                    router.push(row.href);
+                    pushWhenSettled(row.href);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={t(row.labelKey)}

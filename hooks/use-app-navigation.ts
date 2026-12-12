@@ -7,10 +7,54 @@ import { useCallback, useRef } from 'react';
  *  their first route). */
 const BACK_TAP_GUARD_MS = 600;
 
+/** Longest a push/pop animation (or an edge swipe) can hold navigation still.
+ *  Caps the lock so a missed `transitionEnd` never leaves taps dead. */
+const TRANSITION_LOCK_MAX_MS = 700;
+let transitionLockedUntil = 0;
+
+/**
+ * Native-stack `screenListeners` that mark when a screen is animating in or
+ * out, swipe-back included. A push or pop that lands mid-transition on a real
+ * iPhone leaves UIKit's stack frozen — the screen stays up, Back and the swipe
+ * stop working, and the tab never returns to its root.
+ */
+export const navigationTransitionListeners = {
+  transitionStart: () => {
+    transitionLockedUntil = Date.now() + TRANSITION_LOCK_MAX_MS;
+  },
+  transitionEnd: () => {
+    transitionLockedUntil = 0;
+  },
+  gestureCancel: () => {
+    transitionLockedUntil = 0;
+  },
+};
+
+export function isNavigationTransitioning(): boolean {
+  return Date.now() < transitionLockedUntil;
+}
+
+/** `router.push` that ignores taps while a screen is still animating — and so
+ *  also a double tap, since the first push starts a transition. */
+export function pushWhenSettled(href: Href): void {
+  if (isNavigationTransitioning()) return;
+  // Lock right away; `transitionStart` arrives a frame after the push.
+  transitionLockedUntil = Date.now() + TRANSITION_LOCK_MAX_MS;
+  router.push(href);
+}
+
 /**
  * Back-button handler that acts once per screen. Ignores taps that land while
  * the screen is already leaving; falls back to `fallbackHref` when there is
  * nothing to go back to (cold start / deep link straight into the screen).
+ *
+ * A pushed screen pops ITSELF off its own stack. `router.back()` sends an
+ * untargeted GO_BACK to whichever navigator holds focus at that moment; when
+ * the Profile stack didn't take it (an iPhone tap on the arrow, which sits in
+ * the edge-swipe zone, racing the native pop), it bubbled to the tabs —
+ * Explore came up and Settings stayed on the Profile tab, to reappear on the
+ * next visit. A POP targeted at this screen's stack never bubbles: it removes
+ * this screen, or does nothing if it is already gone.
  */
 export function useGoBack(fallbackHref?: string) {
   const navigation = useNavigation();
@@ -19,9 +63,19 @@ export function useGoBack(fallbackHref?: string) {
   return useCallback(() => {
     const now = Date.now();
     if (now - lastTapRef.current < BACK_TAP_GUARD_MS) return;
+    if (isNavigationTransitioning()) return;
     lastTapRef.current = now;
     if (!navigation.isFocused()) return;
+    // Focused, so this screen is the top of its own stack.
+    const stack = navigation.getState?.();
+    if (stack?.type === 'stack' && stack.index > 0) {
+      transitionLockedUntil = now + TRANSITION_LOCK_MAX_MS;
+      const source = stack.routes[stack.index].key;
+      navigation.dispatch({ type: 'POP', payload: { count: 1 }, source, target: stack.key });
+      return;
+    }
     if (router.canGoBack()) {
+      transitionLockedUntil = now + TRANSITION_LOCK_MAX_MS;
       router.back();
       return;
     }

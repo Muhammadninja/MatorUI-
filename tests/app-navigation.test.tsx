@@ -6,6 +6,8 @@
  *    (Settings → Back ×2 landed on Explore);
  *  - `navigate` to a tab from a root-stack screen pushed a second tab navigator;
  *  - a product opened from Garage / Assistant switched to the Explore tab.
+ * And 2026-12-12: on an iPhone, Settings → Back landed on Explore and left
+ * Settings on the Profile tab — an untargeted GO_BACK bubbled to the tabs.
  */
 import React from 'react';
 import { act, create } from 'react-test-renderer';
@@ -16,6 +18,12 @@ const nav = vi.hoisted(() => ({
   focused: true,
   canGoBack: true,
   segments: [] as string[],
+  stack: {
+    type: 'stack',
+    key: 'profile-stack',
+    index: 1,
+    routes: [{ key: 'profile-1' }, { key: 'settings-1' }],
+  } as { type: string; key: string; index: number; routes: { key: string }[] },
 }));
 
 vi.mock('expo-router', () => ({
@@ -27,7 +35,12 @@ vi.mock('expo-router', () => ({
     dismissTo: (href: string) => nav.calls.push(`dismissTo ${href}`),
     push: (href: { pathname: string }) => nav.calls.push(`push ${href.pathname}`),
   },
-  useNavigation: () => ({ isFocused: () => nav.focused }),
+  useNavigation: () => ({
+    isFocused: () => nav.focused,
+    getState: () => nav.stack,
+    dispatch: (action: { type: string; source?: string; target?: string }) =>
+      nav.calls.push(`${action.type} ${action.source} from ${action.target}`),
+  }),
   useNavigationContainerRef: () => ({}),
   useSegments: () => nav.segments,
 }));
@@ -50,17 +63,32 @@ function run<T>(hook: () => T): T {
 }
 
 beforeEach(() => {
+  // Each test starts well past the previous one's transition lock.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + 60_000);
   nav.calls = [];
+  nav.stack = { type: 'stack', key: 'profile-stack', index: 1, routes: [{ key: 'profile-1' }, { key: 'settings-1' }] };
   nav.focused = true;
   nav.canGoBack = true;
   nav.segments = [];
 });
 
 describe('useGoBack', () => {
+  test('a pushed screen pops itself off its own stack, never an untargeted back', () => {
+    run(() => useGoBack('/profile'))();
+    expect(nav.calls).toEqual(['POP settings-1 from profile-stack']);
+  });
+
   test('a double tap on Back goes back once', () => {
     const goBack = run(() => useGoBack('/profile'));
     goBack();
     goBack();
+    expect(nav.calls).toEqual(['POP settings-1 from profile-stack']);
+  });
+
+  test('a stack root still goes back through the router', () => {
+    nav.stack = { ...nav.stack, index: 0, routes: [{ key: 'profile-1' }] };
+    run(() => useGoBack('/profile'))();
     expect(nav.calls).toEqual(['back']);
   });
 
@@ -71,6 +99,7 @@ describe('useGoBack', () => {
   });
 
   test('with nothing to go back to it opens the fallback', () => {
+    nav.stack = { ...nav.stack, index: 0, routes: [{ key: 'profile-1' }] };
     nav.canGoBack = false;
     run(() => useGoBack('/profile'))();
     expect(nav.calls).toEqual(['replace /profile']);

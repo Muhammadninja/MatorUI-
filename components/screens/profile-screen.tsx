@@ -2,7 +2,7 @@ import React from 'react';
 import { Image } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Heart, LogOut, MapPin, ReceiptText, Shield, User } from 'lucide-react-native';
 
 import { OrderStatusCard } from '@/components/screens-components/orders/order-status-card';
@@ -16,7 +16,7 @@ import { AppPressableView, AppView } from '@/components/shared/app-view';
 import { useThemeContext } from '@/contexts/theme.context';
 import { useLikesContext } from '@/contexts/likes.context';
 import { debugLog } from '@/services/debug-log';
-import { useResetToExplore } from '@/hooks/use-app-navigation';
+import { pushWhenSettled, useResetToExplore } from '@/hooks/use-app-navigation';
 import { useToast } from '@/hooks/use-toast';
 import useGarage from '@/hooks/use-garage';
 import { useOrders } from '@/hooks/use-orders';
@@ -64,35 +64,35 @@ function buildAccountItems(t: (key: string) => string): AccountItem[] {
       title: t('profile.editProfileTitle'),
       leading: <AppIconBox {...ROW_ICON} Icon={User} />,
       rightChevron: true,
-      onPress: () => router.push('/edit-profile'),
+      onPress: () => pushWhenSettled('/edit-profile'),
     },
     {
       key: 'orders',
       title: t('profile.orderHistoryTitle'),
       leading: <AppIconBox {...ROW_ICON} Icon={ReceiptText} />,
       rightChevron: true,
-      onPress: () => router.push('/order-history'),
+      onPress: () => pushWhenSettled('/order-history'),
     },
     {
       key: 'addresses',
       title: t('profile.addressesTitle'),
       leading: <AppIconBox {...ROW_ICON} Icon={MapPin} />,
       rightChevron: true,
-      onPress: () => router.push('/shipping-addresses'),
+      onPress: () => pushWhenSettled('/shipping-addresses'),
     },
     {
       key: 'liked',
       title: t('profile.likedTitle'),
       leading: <AppIconBox {...ROW_ICON} Icon={Heart} />,
       rightChevron: true,
-      onPress: () => router.push('/liked'),
+      onPress: () => pushWhenSettled('/liked'),
     },
     {
       key: 'settings',
       title: t('profile.settingsTitle'),
       leading: <AppIconBox {...ROW_ICON} Icon={Shield} />,
       rightChevron: true,
-      onPress: () => router.push('/settings-security'),
+      onPress: () => pushWhenSettled('/settings-security'),
     },
   ];
 }

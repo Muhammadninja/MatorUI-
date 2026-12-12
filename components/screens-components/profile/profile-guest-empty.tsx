@@ -8,6 +8,7 @@ import { AppText } from '@/components/shared/app-text';
 import { AppPressableView, AppView } from '@/components/shared/app-view';
 import { useThemeContext } from '@/contexts/theme.context';
 import { useUserContext } from '@/contexts/user.context';
+import { pushWhenSettled } from '@/hooks/use-app-navigation';
 import { triggerHaptic } from '@/utils/haptics';
 
 // Same elevation tier as the authenticated profile cards. Guest empty no
@@ -32,7 +33,7 @@ export default function ProfileGuestEmpty() {
 
   const handleSettings = () => {
     triggerHaptic('selection');
-    router.push('/settings-security');
+    pushWhenSettled('/settings-security');
   };
 
   const handleLogin = () => {

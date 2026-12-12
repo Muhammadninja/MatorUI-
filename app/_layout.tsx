@@ -70,6 +70,7 @@ import LikesListSuggestionHost from '@/components/shared/likes-list-suggestion-h
 import SplashOverlay from '@/components/screens/splash-screen';
 import { useColorScheme } from '@/components/useColorScheme';
 import AppGateHost from '@/components/shared/app-gate-host';
+import { navigationTransitionListeners } from '@/hooks/use-app-navigation';
 import { useDeviceRegistration } from '@/hooks/use-device-registration';
 import { ActiveVehicleProvider } from '@/contexts/active-vehicle.context';
 import { CartProvider } from '@/contexts/cart.context';
@@ -230,6 +231,7 @@ function RootNavigation() {
       ) : null}
       <NavigationThemeProvider value={navigationTheme}>
         <Stack
+          screenListeners={navigationTransitionListeners}
           screenOptions={{
             contentStyle: { backgroundColor: tokens.background },
             // Swipe-back only from the LEFT EDGE (~50px), not the whole screen —

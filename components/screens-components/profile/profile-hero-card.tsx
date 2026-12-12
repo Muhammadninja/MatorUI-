@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import { Pencil } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +8,7 @@ import { AppText } from '@/components/shared/app-text';
 import { AppPressableView, AppView } from '@/components/shared/app-view';
 import { useThemeContext } from '@/contexts/theme.context';
 import { useUserContext } from '@/contexts/user.context';
+import { pushWhenSettled } from '@/hooks/use-app-navigation';
 
 // Unified elevation tier used across all profile-screen cards. Keep this
 // shape in sync with profile-payment-methods.tsx and profile-guest-empty.tsx
@@ -95,7 +95,7 @@ export default function ProfileHeroCard() {
             rounded={999}
             androidRipple={false}
             pressedOpacity={0.7}
-            onPress={() => router.push('/edit-profile')}
+            onPress={() => pushWhenSettled('/edit-profile')}
             accessibilityRole="button"
             accessibilityLabel={t('profileCards.editProfile')}
             style={{

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { useThemeContext } from '@/contexts/theme.context';
+import { navigationTransitionListeners } from '@/hooks/use-app-navigation';
 
 // Anchor the stack to its root screen. Without this, expo-router can treat a
 // pushed sub-screen (e.g. shipping-addresses) as the stack root, so `back`
@@ -14,6 +15,7 @@ export default function ProfileStackLayout() {
 
   return (
     <Stack
+      screenListeners={navigationTransitionListeners}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: tokens.background },
