@@ -47,21 +47,24 @@ function Chip({ label, color, bg }: { label: string; color: string; bg: string }
 
 /**
  * Trust chips: the seller's admin-toggled MATOR Certified and lowest-price
- * flags, plus an out-of-stock warning. Every chip is backed by a real catalog
- * field — nothing renders when the backend sends nothing.
+ * flags, and stock when the gallery has no photo to show it under. Every chip
+ * is backed by a real catalog field — nothing renders when the backend sends
+ * nothing.
  */
-export function ItemTrustRow({ item }: { item: CatalogItem }) {
+export function ItemTrustRow({ item, showStock = false }: { item: CatalogItem; showStock?: boolean }) {
   const { t } = useTranslation();
   const { tokens } = useThemeContext();
   const outOfStock = /out of stock/i.test(item.status ?? '');
+  if (!showStock && !item.certified && !item.lowestPrice) return null;
 
   return (
     <AppView row wrap gap={7}>
-      {outOfStock ? (
-        <Chip label={t('itemDetail.outOfStock')} color={tokens.error} bg={tokens.errorSoft} />
-      ) : null}
-      {!outOfStock ? (
-        <Chip label={t('itemDetail.inStock')} color={tokens.success} bg={tokens.successSoft} />
+      {showStock ? (
+        outOfStock ? (
+          <Chip label={t('itemDetail.outOfStock')} color={tokens.error} bg={tokens.errorSoft} />
+        ) : (
+          <Chip label={t('itemDetail.inStock')} color={tokens.success} bg={tokens.successSoft} />
+        )
       ) : null}
       {item.certified ? (
         <Chip label={t('catalog.matorCertified')} color={tokens.success} bg={tokens.successSoft} />
@@ -127,7 +130,6 @@ export function ItemSpecTable({
       {specs.map((row, i) => (
         <AppView
           key={`${row.label}-${i}`}
-          gap={row.copyable ? 5 : 0}
           style={{
             paddingHorizontal: 14,
             paddingVertical: 12,
@@ -136,45 +138,47 @@ export function ItemSpecTable({
           }}
         >
           {row.copyable ? (
-            <>
+            // Label left, number right like every other row; the copy button
+            // closes the line. A long number wraps instead of being cut.
+            <AppView row align="center" gap={8}>
               <AppText
                 family="default"
-                style={{ fontSize: 14, lineHeight: 20, color: tokens.textMuted }}
+                style={{ flex: 1, fontSize: 14, lineHeight: 20, color: tokens.textMuted }}
               >
                 {row.label}
               </AppText>
-              <AppView row align="center" gap={8}>
-                <AppText
-                  family="accent"
-                  weight="semibold"
-                  selectable
+              <AppText
+                family="accent"
+                weight="semibold"
+                selectable
+                style={{
+                  flex: 1,
+                  fontSize: 14,
+                  lineHeight: 20,
+                  color: tokens.text,
+                  textAlign: 'right',
+                }}
+              >
+                {row.value}
+              </AppText>
+              {onCopy ? (
+                <AppPressableView
+                  onPress={() => onCopy(row.value)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('itemDetail.copyIdentifier')}
                   style={{
-                    flex: 1,
-                    flexShrink: 1,
-                    fontSize: 14,
-                    lineHeight: 20,
-                    color: tokens.text,
+                    minWidth: 44,
+                    minHeight: 44,
+                    marginVertical: -12,
+                    marginRight: -10,
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  {row.value}
-                </AppText>
-                {onCopy ? (
-                  <AppPressableView
-                    onPress={() => onCopy(row.value)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('itemDetail.copyIdentifier')}
-                    style={{
-                      minWidth: 44,
-                      minHeight: 44,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Copy size={16} strokeWidth={1.8} color={tokens.brandText} />
-                  </AppPressableView>
-                ) : null}
-              </AppView>
-            </>
+                  <Copy size={16} strokeWidth={1.8} color={tokens.brandText} />
+                </AppPressableView>
+              ) : null}
+            </AppView>
           ) : (
             <AppView row align="flex-start" justify="space-between" gap={16}>
               <AppText

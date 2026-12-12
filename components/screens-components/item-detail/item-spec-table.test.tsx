@@ -27,7 +27,7 @@ vi.mock('@/components/shared/app-view', () => ({
 
 import { ItemSpecTable } from './item-info';
 
-test('gives copyable identifiers the full value column beside a separate copy action', async () => {
+test('puts a copyable identifier on the right, like every row, beside a separate copy action', async () => {
   const onCopy = vi.fn();
   let tree!: ReturnType<typeof create>;
   await act(async () => {
@@ -45,12 +45,6 @@ test('gives copyable identifiers the full value column beside a separate copy ac
     );
   });
 
-  const row = tree.root.find(
-    (node) =>
-      String(node.type) === 'view' &&
-      !node.props.row &&
-      (node.props.style as { borderBottomWidth?: number } | undefined)?.borderBottomWidth != null,
-  );
   const value = tree.root.find(
     (node) =>
       String(node.type) === 'text' && node.props.children === 'MPN-BOS-00000000-REFERENCE-LONG',
@@ -61,8 +55,17 @@ test('gives copyable identifiers the full value column beside a separate copy ac
       node.props.accessibilityLabel === 'itemDetail.copyIdentifier',
   );
 
-  expect(row.props.gap).toBe(5);
-  expect(value.props.style).toMatchObject({ flex: 1, flexShrink: 1 });
+  // Same line as its label, right-aligned; a long number wraps rather than truncates.
+  const line = tree.root.find(
+    (node) =>
+      String(node.type) === 'view' &&
+      node.props.row === true &&
+      node.findAll((n) => n === value).length > 0,
+  );
+  expect(line.findAll((n) => String(n.type) === 'text' && n.props.children === 'Manufacturer part number'))
+    .toHaveLength(1);
+  expect(value.props.style).toMatchObject({ flex: 1, textAlign: 'right' });
+  expect(value.props.numberOfLines).toBeUndefined();
   await act(async () => copyAction.props.onPress());
   expect(onCopy).toHaveBeenCalledWith('MPN-BOS-00000000-REFERENCE-LONG');
 });

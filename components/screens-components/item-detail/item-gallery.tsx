@@ -34,6 +34,8 @@ export type ItemGalleryProps = {
   partNumber?: string;
   oemNumbers?: string[];
   photoPlanned?: boolean;
+  /** Stock, shown under the photo opposite the page counter. */
+  inStock?: boolean;
 };
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -76,6 +78,7 @@ function ItemGallery({
   partNumber,
   oemNumbers,
   photoPlanned = false,
+  inStock,
 }: ItemGalleryProps) {
   const { t, i18n } = useTranslation();
   const { tokens } = useThemeContext();
@@ -255,6 +258,32 @@ function ItemGallery({
         >
           <AppText family="accent" weight="bold" style={{ fontSize: 11, color: tokens.onValue }}>
             {t('home.savePercent', { percent: savePct })}
+          </AppText>
+        </AppView>
+      ) : null}
+
+      {/* Stock — bottom-left, the same pill as the counter opposite it. */}
+      {hasPhoto && inStock !== undefined ? (
+        <AppView
+          testID="item-stock"
+          row
+          align="center"
+          gap={6}
+          rounded={999}
+          px={10}
+          py={4}
+          style={{ position: 'absolute', left: 16, bottom: 12, backgroundColor: tokens.scrim }}
+        >
+          <AppView
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: 999,
+              backgroundColor: inStock ? tokens.success : tokens.error,
+            }}
+          />
+          <AppText family="accent" weight="semibold" style={{ fontSize: 11, color: tokens.white }}>
+            {t(inStock ? 'itemDetail.inStock' : 'itemDetail.outOfStock')}
           </AppText>
         </AppView>
       ) : null}

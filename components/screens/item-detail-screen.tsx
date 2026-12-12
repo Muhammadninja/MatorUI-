@@ -263,6 +263,7 @@ export default function ItemDetailScreen() {
           productId={item.id}
           manufacturer={displayManufacturer}
           photoPlanned={item.photoPlanned}
+          inStock={!outOfStock}
           partNumber={item.manufacturerPartNumber}
           oemNumbers={item.oemNumbers?.length ? item.oemNumbers : item.oem ? [item.oem] : []}
         />
@@ -311,8 +312,8 @@ export default function ItemDetailScreen() {
               savingsLabel={savingsLabel}
             />
 
-            {/* Seller trust flags + an out-of-stock warning when it applies */}
-            <ItemTrustRow item={item} />
+            {/* Seller trust flags; stock too when there is no photo to show it under */}
+            <ItemTrustRow item={item} showStock={!item.images?.length} />
           </AppView>
 
           {/* ZONE 2 — the decision: will it fit? This is the one block that
