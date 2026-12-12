@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
@@ -16,6 +15,7 @@ import { AppText } from '@/components/shared/app-text';
 import AppTextField from '@/components/shared/app-text-field';
 import { AppView } from '@/components/shared/app-view';
 import { useThemeContext } from '@/contexts/theme.context';
+import { useGoBack } from '@/hooks/use-app-navigation';
 import { useToast } from '@/hooks/use-toast';
 import { useUserContext } from '@/contexts/user.context';
 import { uploadAvatar } from '@/services/avatar-service';
@@ -45,6 +45,9 @@ export default function EditProfileScreen() {
   const { t } = useTranslation();
   const { tokens } = useThemeContext();
   const toast = useToast();
+  // Leaves only this screen: if the owner already left while the save ran,
+  // a plain router.back() would pop Profile itself and open Explore.
+  const goBack = useGoBack('/profile');
   const { profile, updateProfile } = useUserContext();
 
   const [fullName, setFullName] = useState(
@@ -131,7 +134,7 @@ export default function EditProfileScreen() {
       } else {
         toast.success(t('editProfile.profileUpdated'));
       }
-      router.back();
+      goBack();
     } catch (err) {
       debugLog('profile', 'handleSave FAILED', { message: (err as Error)?.message });
       toast.danger(t('editProfile.saveFailed'));
