@@ -38,8 +38,18 @@ export type ItemGalleryProps = {
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
+/** White band under the photo, so the image never runs into the info below. */
+const PHOTO_BAND_BOTTOM = 22;
+/** Room around the part on its white tile. */
+const PHOTO_INSET_X = 16;
+const PHOTO_INSET_TOP = 8;
+/** The photo card lines up with the product info card below it. */
+const CARD_MARGIN_X = 16;
+const CARD_RADIUS = 20;
+
 /**
- * Full-bleed, swipeable product gallery for Item Detail.
+ * Swipeable product gallery for Item Detail: a white card the same width and
+ * corner radius as the product info card below it.
  *
  * Catalog photos are shot on white and vary wildly in shape, so every page is
  * `contain`-fitted onto a white tile — the whole part is visible, never
@@ -47,9 +57,10 @@ const SCREEN_WIDTH = Dimensions.get('window').width;
  * dots, sale badge) use the theme-independent `scrim` / `white` tokens rather
  * than text/background, which would vanish in dark mode.
  *
- * Paging is real: the active dot and the "2 / 5" counter follow the scroll, so
- * a multi-photo part no longer lies about which image you're on. Both sit well
- * clear of the bottom edge — the detail sheet rides ~24px over the gallery.
+ * Paging is real: the "2 / 5" counter follows the scroll, so a multi-photo
+ * part no longer lies about which image you're on. The photo sits
+ * inset on its tile with a white band below it, so the gallery reads as its own
+ * section, apart from the product info card under it.
  */
 function ItemGallery({
   images,
@@ -69,7 +80,7 @@ function ItemGallery({
   const { t, i18n } = useTranslation();
   const { tokens } = useThemeContext();
   const { currentActiveVehicle } = useActiveVehicle();
-  const [width, setWidth] = useState(SCREEN_WIDTH);
+  const [width, setWidth] = useState(SCREEN_WIDTH - CARD_MARGIN_X * 2);
   const imageKey = JSON.stringify(images);
   const [imageFailures, setImageFailures] = useState<{ key: string; sources: string[] }>({
     key: imageKey,
@@ -82,14 +93,14 @@ function ItemGallery({
   // No photos → one placeholder page, still tappable-free (nothing to zoom).
   const pages = hasPhoto ? usableImages : [undefined];
   const total = pages.length;
-  const displayHeight = hasPhoto ? height : 254;
+  const displayHeight = hasPhoto ? height + PHOTO_BAND_BOTTOM : 254;
 
   const onLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
     if (w > 0 && w !== width) setWidth(w);
   };
 
-  // The counter and dots follow the live scroll position: whichever photo is
+  // The counter follows the live scroll position: whichever photo is
   // more than half in view is the current one. Updating only when a swipe
   // ended left them on "1" while the photos moved; a scroll event fires on
   // every frame the pager moves, so a swipe can't slip past without one.
@@ -107,7 +118,9 @@ function ItemGallery({
       style={{
         height: displayHeight,
         backgroundColor: hasPhoto ? tokens.white : 'transparent',
-        marginHorizontal: hasPhoto ? 0 : 16,
+        marginHorizontal: CARD_MARGIN_X,
+        borderRadius: hasPhoto ? CARD_RADIUS : 0,
+        overflow: 'hidden',
       }}
     >
       {!hasPhoto ? (
@@ -198,14 +211,14 @@ function ItemGallery({
               disabled={!uri}
               accessibilityRole="imagebutton"
               accessibilityLabel={t('itemDetail.viewFullScreen', { title })}
-              style={{ width, height }}
+              style={{ width, height, paddingHorizontal: PHOTO_INSET_X, paddingTop: PHOTO_INSET_TOP }}
             >
               <ImageBox
                 label={title}
                 uri={uri}
                 manufacturer={manufacturer}
-                width={width}
-                height={height}
+                width={width - PHOTO_INSET_X * 2}
+                height={height - PHOTO_INSET_TOP}
                 contentFit="contain"
                 backgroundColor={tokens.white}
                 onPhotoLoad={() => {
@@ -252,7 +265,7 @@ function ItemGallery({
           rounded={999}
           px={10}
           py={4}
-          style={{ position: 'absolute', right: 16, bottom: 38, backgroundColor: tokens.scrim }}
+          style={{ position: 'absolute', right: 16, bottom: 12, backgroundColor: tokens.scrim }}
         >
           <AppText family="accent" weight="semibold" style={{ fontSize: 11, color: tokens.white }}>
             {t('itemDetail.imageCounter', { current: index + 1, total })}
@@ -260,28 +273,6 @@ function ItemGallery({
         </AppView>
       ) : null}
 
-      {/* Dots — the active one stretches into a pill. */}
-      {total > 1 ? (
-        <AppView
-          row
-          justify="center"
-          align="center"
-          gap={6}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: 42 }}
-        >
-          {pages.map((uri, i) => (
-            <AppView
-              key={`dot-${uri ?? i}`}
-              style={{
-                width: i === index ? 20 : 6,
-                height: 6,
-                borderRadius: 999,
-                backgroundColor: i === index ? tokens.scrim : 'rgba(0, 0, 0, 0.18)',
-              }}
-            />
-          ))}
-        </AppView>
-      ) : null}
     </AppView>
   );
 }

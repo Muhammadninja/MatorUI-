@@ -139,10 +139,11 @@ test('keeps the photo gallery when one of multiple image URLs fails', async () =
   );
   await act(async () => failedImage.props.onPhotoError());
 
+  // Still the photo gallery: the 340 photo area plus the 22 white band under it.
   expect(
     tree.root.findAll(
       (node) =>
-        String(node.type) === 'view' && (node.props.style as { height?: number })?.height === 340,
+        String(node.type) === 'view' && (node.props.style as { height?: number })?.height === 340 + 22,
     ),
   ).toHaveLength(1);
   expect(tree.root.findAll((node) => String(node.type) === 'placeholder')).toHaveLength(0);

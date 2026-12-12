@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams, useSegments } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, useWindowDimensions } from 'react-native';
+import { Alert, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ItemGallery from '@/components/screens-components/item-detail/item-gallery';
@@ -68,6 +68,9 @@ import { commercialBrandName } from '@/utils/commercial-brand';
  * gated to Sign In, and a wrong-fit part still goes through the safety-gate
  * confirm.
  */
+/** Space between the photo section and the product info card. */
+const INFO_CARD_GAP = 22;
+
 export default function ItemDetailScreen() {
   const goBack = useGoBack('/explore');
   const inExploreStack = (useSegments() as string[])[1] === '(explore)';
@@ -264,28 +267,27 @@ export default function ItemDetailScreen() {
           oemNumbers={item.oemNumbers?.length ? item.oemNumbers : item.oem ? [item.oem] : []}
         />
 
-        {/* Content sheet — rides over the bottom of the gallery.
+        {/* Content — starts clear of the gallery: the photo and the product
+         *  info are two sections, not one block.
          *
          *  Laid out as four ZONES, each answering one question, separated by a
          *  hairline: what is it and what does it cost → will it fit my car →
-         *  when does it arrive → what are the details. It used to be eleven
-         *  blocks in a flat 18px stack, four of them rounded cards in three
-         *  different tints, so nothing on the page outranked anything else.
-         *  Tight gaps now mean "same thought", a rule means "new thought". */}
-        <AppView
-          colorName="background"
-          px="lg"
-          gap={20}
-          style={{
-            marginTop: item.images?.length ? -24 : 0,
-            paddingTop: 20,
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
-          }}
-        >
-          {/* ZONE 1 — what it is, what it costs. No containers: the type
-              hierarchy alone carries it. */}
-          <AppView gap={12}>
+         *  when does it arrive → what are the details. Tight gaps mean "same
+         *  thought", a rule means "new thought". */}
+        <AppView px="lg" gap={20} style={{ marginTop: INFO_CARD_GAP }}>
+          {/* ZONE 1 — what it is, what it costs: its own card, so it stands
+              apart from the white photo section above it. */}
+          <AppView
+            testID="item-info-card"
+            gap={12}
+            colorName="backgroundSecondary"
+            style={{
+              borderRadius: 20,
+              padding: 18,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: tokens.divider,
+            }}
+          >
             {item.images?.length && displayManufacturer ? (
               <AppText
                 family="accent"
