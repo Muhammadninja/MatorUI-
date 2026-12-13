@@ -166,14 +166,11 @@ export function ItemSpecTable({
                   onPress={() => onCopy(row.value)}
                   accessibilityRole="button"
                   accessibilityLabel={t('itemDetail.copyIdentifier')}
-                  style={{
-                    minWidth: 44,
-                    minHeight: 44,
-                    marginVertical: -12,
-                    marginRight: -10,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+                  // `center` (not style alignItems) reaches the inner Pressable,
+                  // which stretches to the 44pt box — via style the icon sat at
+                  // its top, floating above the number.
+                  center
+                  style={{ minWidth: 44, minHeight: 44, marginVertical: -12, marginRight: -10 }}
                 >
                   <Copy size={16} strokeWidth={1.8} color={tokens.brandText} />
                 </AppPressableView>

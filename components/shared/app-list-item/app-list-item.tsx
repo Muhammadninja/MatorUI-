@@ -486,23 +486,19 @@ const AppListItemComponent: React.FC<AppListItemProps> = ({
         androidRipple
         pressedBackgroundColor={pressedBgColor}
         pressedScale={enableAnimatedPress ? pressedScale : 1}
-        hitSlop={hitSlop as any}
+        // AppPressableView pads its outer wrapper, so the Pressable only covers
+        // the content box; the default 8pt slop left an 8pt dead band inside
+        // every edge of the visible row. Stretch the touch area to the padding.
+        hitSlop={(hitSlop ?? { top: padY, bottom: padY, left: sz.px, right: sz.px }) as any}
         accessibilityLabel={accessibilityLabel ?? fallbackAcc}
         accessibilityHint={accessibilityHint}
         testID={testID}
         accessibilityState={{ disabled: !!disabled, selected: !!selected }}
-        onPress={() => {
-          if (!disabled) {
-            if (haptics) triggerHaptic(haptics);
-            onPress?.();
-          }
-        }}
-        onLongPress={() => {
-          if (!disabled) {
-            if (haptics) triggerHaptic(haptics);
-            onLongPress?.();
-          }
-        }}
+        onPress={handlePress}
+        // Only wire a long-press when the caller asked for one: a Pressable with
+        // ANY onLongPress swallows the tap once the finger rests past ~500ms, so
+        // a slightly slow tap on a plain nav row silently didn't navigate.
+        onLongPress={handleLongPress}
         disabled={disabled}
         style={containerStyle}
       >
