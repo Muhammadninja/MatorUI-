@@ -8,6 +8,8 @@
  *  - a product opened from Garage / Assistant switched to the Explore tab.
  * And 2026-12-12: on an iPhone, Settings → Back landed on Explore and left
  * Settings on the Profile tab — an untargeted GO_BACK bubbled to the tabs.
+ * And: a row tapped while the back animation's invisible tail was still running
+ * (~150-350ms after it looks settled) was dropped, so rows needed a second tap.
  */
 import React from 'react';
 import { act, create } from 'react-test-renderer';
@@ -33,7 +35,8 @@ vi.mock('expo-router', () => ({
     replace: (href: string) => nav.calls.push(`replace ${href}`),
     navigate: (href: string) => nav.calls.push(`navigate ${href}`),
     dismissTo: (href: string) => nav.calls.push(`dismissTo ${href}`),
-    push: (href: { pathname: string }) => nav.calls.push(`push ${href.pathname}`),
+    push: (href: string | { pathname: string }) =>
+      nav.calls.push(`push ${typeof href === 'string' ? href : href.pathname}`),
   },
   useNavigation: () => ({
     isFocused: () => nav.focused,
@@ -46,7 +49,12 @@ vi.mock('expo-router', () => ({
 }));
 vi.mock('@/hooks/use-catalog-detail', () => ({ prefetchCatalogDetail: vi.fn() }));
 
-import { useGoBack, useGoToTab } from '@/hooks/use-app-navigation';
+import {
+  navigationTransitionListeners as transition,
+  pushWhenSettled,
+  useGoBack,
+  useGoToTab,
+} from '@/hooks/use-app-navigation';
 import { useOpenItemDetail } from '@/utils/nav';
 
 /** Render `hook` once and hand back what it returned. */
@@ -117,6 +125,58 @@ describe('useGoToTab', () => {
     nav.segments = ['track-order'];
     run(() => useGoToTab())('/explore');
     expect(nav.calls).toEqual(['dismissTo /explore']);
+  });
+});
+
+describe('pushWhenSettled', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(Date.now() + 60_000);
+  });
+
+  test('a settled stack pushes at once', () => {
+    pushWhenSettled('/settings-security');
+    expect(nav.calls).toEqual(['push /settings-security']);
+  });
+
+  test('a double tap pushes once', () => {
+    pushWhenSettled('/settings-security');
+    pushWhenSettled('/settings-security');
+    transition.transitionStart();
+    vi.advanceTimersByTime(300);
+    pushWhenSettled('/settings-security');
+    transition.transitionEnd();
+    vi.advanceTimersByTime(1000);
+    expect(nav.calls).toEqual(['push /settings-security']);
+  });
+
+  test('a tap during the tail of a back animation is pushed once it settles, not dropped', () => {
+    transition.transitionStart(); // back to Profile starts
+    vi.advanceTimersByTime(400); // looks finished; transitionEnd not yet in
+    pushWhenSettled('/order-history');
+    expect(nav.calls).toEqual([]); // never mid-transition
+    vi.advanceTimersByTime(115);
+    transition.transitionEnd(); // closing screen
+    transition.transitionEnd(); // appearing screen
+    vi.advanceTimersByTime(40);
+    expect(nav.calls).toEqual(['push /order-history']);
+  });
+
+  test('a held tap still runs when transitionEnd never arrives', () => {
+    transition.transitionStart();
+    vi.advanceTimersByTime(200);
+    pushWhenSettled('/liked');
+    vi.advanceTimersByTime(600);
+    expect(nav.calls).toEqual(['push /liked']);
+  });
+
+  test('two taps during one back animation push only the last row', () => {
+    transition.transitionStart();
+    pushWhenSettled('/order-history');
+    pushWhenSettled('/liked');
+    transition.transitionEnd();
+    vi.advanceTimersByTime(40);
+    expect(nav.calls).toEqual(['push /liked']);
   });
 });
 

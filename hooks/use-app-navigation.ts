@@ -11,6 +11,47 @@ const BACK_TAP_GUARD_MS = 600;
  *  Caps the lock so a missed `transitionEnd` never leaves taps dead. */
 const TRANSITION_LOCK_MAX_MS = 700;
 let transitionLockedUntil = 0;
+/** True from our own push until its transition ends: a second tap then is a
+ *  double tap on the same row, not a new intent. */
+let pushInFlight = false;
+/** A tap that landed while another screen was still animating (typically the
+ *  tail of a back animation, which looks finished ~150-350ms before
+ *  `transitionEnd`). It runs as soon as the stack settles instead of being
+ *  dropped — dropping it is what made rows need a second tap. */
+let pendingHref: Href | null = null;
+let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+/** Both screens of a transition report `transitionEnd`; wait for the pair. */
+const PENDING_SETTLE_MS = 32;
+
+function schedulePending(delayMs: number): void {
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = setTimeout(flushPending, Math.max(0, delayMs));
+}
+
+function flushPending(): void {
+  pendingTimer = null;
+  if (!pendingHref) return;
+  if (isNavigationTransitioning()) {
+    schedulePending(transitionLockedUntil - Date.now() + PENDING_SETTLE_MS);
+    return;
+  }
+  const href = pendingHref;
+  pendingHref = null;
+  startPush(href);
+}
+
+function startPush(href: Href): void {
+  // Lock right away; `transitionStart` arrives a frame after the push.
+  transitionLockedUntil = Date.now() + TRANSITION_LOCK_MAX_MS;
+  pushInFlight = true;
+  router.push(href);
+}
+
+function settle(): void {
+  transitionLockedUntil = 0;
+  pushInFlight = false;
+  if (pendingHref) schedulePending(PENDING_SETTLE_MS);
+}
 
 /**
  * Native-stack `screenListeners` that mark when a screen is animating in or
@@ -20,27 +61,32 @@ let transitionLockedUntil = 0;
  */
 export const navigationTransitionListeners = {
   transitionStart: () => {
+    // A lock that already lapsed (missed `transitionEnd`) can't belong to our push.
+    if (!isNavigationTransitioning()) pushInFlight = false;
     transitionLockedUntil = Date.now() + TRANSITION_LOCK_MAX_MS;
   },
-  transitionEnd: () => {
-    transitionLockedUntil = 0;
-  },
-  gestureCancel: () => {
-    transitionLockedUntil = 0;
-  },
+  transitionEnd: settle,
+  gestureCancel: settle,
 };
 
 export function isNavigationTransitioning(): boolean {
   return Date.now() < transitionLockedUntil;
 }
 
-/** `router.push` that ignores taps while a screen is still animating — and so
- *  also a double tap, since the first push starts a transition. */
+/** `router.push` that never pushes mid-transition. A tap during our own push
+ *  is a double tap and is ignored; a tap during any other transition (a back
+ *  still settling) is held and pushed the moment the stack is still. */
 export function pushWhenSettled(href: Href): void {
-  if (isNavigationTransitioning()) return;
-  // Lock right away; `transitionStart` arrives a frame after the push.
-  transitionLockedUntil = Date.now() + TRANSITION_LOCK_MAX_MS;
-  router.push(href);
+  if (!isNavigationTransitioning()) {
+    if (pendingTimer) clearTimeout(pendingTimer);
+    pendingTimer = null;
+    pendingHref = null;
+    startPush(href);
+    return;
+  }
+  if (pushInFlight) return;
+  pendingHref = href;
+  schedulePending(transitionLockedUntil - Date.now() + PENDING_SETTLE_MS);
 }
 
 /**
